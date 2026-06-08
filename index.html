@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORTIS CONNECT — Signal Conflict Mapper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#003057;--navy-deep:#001828;--navy-mid:#002240;
+  --teal:#00A0A0;--teal-light:#00C8C8;--teal-glow:rgba(0,160,160,0.15);--teal-border:rgba(0,160,160,0.3);
+  --grey-mid:#7A9BB5;--grey-dim:rgba(122,155,181,0.4);
+  --amber:#E07B00;--amber-bg:rgba(224,123,0,0.1);
+  --green:#00843D;--green-bg:rgba(0,132,61,0.1);
+  --red:#C0392B;--red-bg:rgba(192,57,43,0.1);
+  --purple:#6B48FF;--purple-bg:rgba(107,72,255,0.1);
+  --white:#ffffff;--border:rgba(0,160,160,0.12);--border-strong:rgba(0,160,160,0.22);
+  --surface:rgba(0,34,64,0.7);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--navy-deep);color:var(--white);min-height:100vh;
+  background-image:radial-gradient(ellipse 80% 40% at 50% -10%,rgba(0,160,160,0.08) 0%,transparent 60%),linear-gradient(180deg,#001828 0%,#001220 100%)}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,160,160,0.012) 2px,rgba(0,160,160,0.012) 4px);pointer-events:none;z-index:0}
+
+/* HEADER */
+header{background:rgba(0,18,32,0.95);border-bottom:1px solid var(--teal-border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:200;backdrop-filter:blur(12px)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-wordmark{display:flex;flex-direction:column;line-height:1}
+.logo-main{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:17px;letter-spacing:0.12em;color:var(--white);text-transform:uppercase}
+.logo-main span{color:var(--teal)}
+.logo-sub{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:0.18em;color:var(--grey-mid);text-transform:uppercase;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:12px}
+.hpill{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--teal);border:1px solid var(--teal-border);padding:4px 10px;border-radius:2px;letter-spacing:0.1em;text-transform:uppercase}
+.hpill.v{color:var(--grey-mid);border-color:var(--border)}
+
+/* HERO */
+.hero{padding:4rem 2rem 3rem;text-align:center;position:relative;z-index:1}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--teal);letter-spacing:0.16em;border:1px solid var(--teal-border);padding:5px 16px;border-radius:2px;margin-bottom:1.5rem;text-transform:uppercase}
+.hero-eyebrow::before{content:'';width:6px;height:6px;background:var(--teal);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.hero h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(2.4rem,6vw,4rem);font-weight:800;letter-spacing:0.02em;line-height:1.0;margin-bottom:1rem;text-transform:uppercase}
+.hero h1 .accent{color:var(--teal-light)}
+.hero-sub{font-size:15px;color:var(--grey-mid);max-width:560px;margin:0 auto 2.5rem;line-height:1.7;font-weight:300}
+.hero-caps{display:flex;justify-content:center;gap:0;flex-wrap:wrap;max-width:720px;margin:0 auto}
+.hero-cap{display:flex;align-items:center;gap:8px;padding:8px 18px;border:1px solid var(--border);font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--grey-mid);margin:-1px 0 0 -1px;background:var(--surface)}
+.hero-cap:first-child{border-radius:4px 0 0 4px}.hero-cap:last-child{border-radius:0 4px 4px 0}
+.cap-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+
+/* MAIN */
+main{max-width:1120px;margin:0 auto;padding:2rem 1.5rem 5rem;position:relative;z-index:1}
+
+/* STEP HEADER */
+.step-hdr{display:flex;align-items:center;gap:12px;margin-bottom:1rem}
+.step-n{width:24px;height:24px;background:var(--teal);color:var(--navy-deep);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--teal);text-transform:uppercase}
+.step-div{flex:1;height:1px;background:linear-gradient(90deg,var(--teal-border) 0%,transparent 100%)}
+
+/* PANELS */
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:700px){.igrid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;overflow:hidden;transition:border-color 0.2s}
+.panel:focus-within{border-color:var(--teal)}
+.panel-hdr{background:rgba(0,48,87,0.5);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.pi{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.pi-a{background:var(--teal);box-shadow:0 0 8px rgba(0,160,160,0.6)}
+.pi-b{background:var(--amber);box-shadow:0 0 8px rgba(224,123,0,0.6)}
+.ptitle{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;flex:1}
+.phint{font-size:10px;color:var(--grey-dim);font-family:'IBM Plex Mono',monospace}
+.pbody{padding:12px 14px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.flbl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--grey-mid);letter-spacing:0.1em;margin-bottom:4px;text-transform:uppercase}
+input[type="text"],select,textarea{width:100%;background:rgba(0,18,32,0.7);border:1px solid var(--border-strong);border-radius:3px;color:var(--white);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 10px;outline:none;transition:border-color 0.15s,box-shadow 0.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 2px rgba(0,160,160,0.12)}
+input::placeholder,textarea::placeholder{color:rgba(122,155,181,0.35)}
+select option{background:#001828;color:#fff}
+textarea{resize:vertical;min-height:150px;line-height:1.7}
+
+/* FORMAT BOX */
+.fmtbox{background:rgba(0,160,160,0.04);border:1px solid rgba(0,160,160,0.18);border-radius:6px;padding:12px 16px;margin-bottom:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.fct{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--teal);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px}
+.fcb{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--grey-mid);line-height:1.8}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1rem}
+.tbtn{padding:8px 16px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;border:none;background:transparent;color:var(--grey-mid);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.12s}
+.tbtn.active{color:var(--teal);border-bottom-color:var(--teal)}
+.tbtn:hover:not(.active){color:var(--white)}
+.tpane{display:none}.tpane.active{display:block}
+
+/* BUTTONS */
+.btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.08em;font-size:12px;padding:8px 18px;border-radius:3px;border:none;cursor:pointer;transition:all 0.15s;text-transform:uppercase}
+.btn-p{background:var(--teal);color:var(--navy-deep)}.btn-p:hover{background:var(--teal-light)}
+.btn-g{background:transparent;border:1px solid var(--border-strong);color:var(--grey-mid)}.btn-g:hover{border-color:var(--teal);color:var(--teal)}
+.bism{background:rgba(0,160,160,0.1);border:1px solid rgba(0,160,160,0.2);color:var(--teal);padding:6px 10px;border-radius:3px;cursor:pointer;font-size:15px;line-height:1;transition:all 0.15s}
+.bism:hover{background:rgba(0,160,160,0.2)}
+.dbtn{background:transparent;border:none;color:rgba(192,57,43,0.4);padding:3px 6px;border-radius:3px;cursor:pointer;font-size:12px;transition:all 0.15s}
+.dbtn:hover{color:var(--red);background:var(--red-bg)}
+.cta-bar{display:flex;justify-content:center;gap:12px;margin:2rem 0;flex-wrap:wrap}
+.btn-analyze{background:var(--teal);color:var(--navy-deep);font-size:16px;padding:14px 48px;border-radius:3px;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.2s;position:relative;overflow:hidden}
+.btn-analyze::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.12) 50%,transparent 100%);transform:translateX(-100%);transition:transform 0.4s}
+.btn-analyze:hover::after{transform:translateX(100%)}
+.btn-analyze:hover{background:var(--teal-light);box-shadow:0 0 32px rgba(0,160,160,0.4)}
+
+/* TAGS */
+.tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:2px;font-weight:600;letter-spacing:0.04em;font-family:'IBM Plex Mono',monospace}
+.tag-boo{background:rgba(0,160,160,0.15);color:var(--teal-light)}
+.tag-ana{background:rgba(107,72,255,0.15);color:#9B84FF}
+.tag-str{background:rgba(122,155,181,0.15);color:var(--grey-mid)}
+.tag-in{background:rgba(0,132,61,0.15);color:#2ECC71}
+.tag-out{background:rgba(224,123,0,0.15);color:#F5A623}
+.tag-bi{background:rgba(122,155,181,0.15);color:var(--grey-mid)}
+.tag-ok{background:rgba(0,132,61,0.15);color:#2ECC71;font-size:10px}
+.tag-warn{background:rgba(224,123,0,0.15);color:#F5A623;font-size:10px}
+.tag-err{background:rgba(192,57,43,0.15);color:#E74C3C;font-size:10px}
+.tag-ln{background:rgba(107,72,255,0.12);color:#9B84FF;font-size:10px}
+
+/* RESULTS */
+#results{display:none}
+.res-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+.res-title{font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:700;letter-spacing:0.02em}
+.res-meta{font-size:11px;color:var(--grey-mid);font-family:'IBM Plex Mono',monospace;margin-top:4px}
+.rtabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.rtab{padding:10px 18px;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;border:none;background:transparent;color:var(--grey-mid);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.12s;display:flex;align-items:center;gap:7px}
+.rtab.active{color:var(--teal);border-bottom-color:var(--teal)}
+.rtab:hover:not(.active){color:var(--white)}
+.rct{font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(0,48,87,0.6);border:1px solid var(--border);font-weight:600}
+.rtab.active .rct{background:rgba(0,160,160,0.15);border-color:var(--teal-border);color:var(--teal)}
+.rpane{display:none}.rpane.active{display:block}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:1.5rem}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px 16px;text-align:center}
+.scn{font-family:'Barlow Condensed',sans-serif;font-size:2rem;font-weight:800;line-height:1;margin-bottom:4px}
+.scl{font-size:10px;color:var(--grey-mid);letter-spacing:0.06em;font-family:'IBM Plex Mono',monospace}
+.nt{color:var(--teal-light)}.nok{color:var(--green)}.nm{color:var(--red)}.nw{color:var(--amber)}.nln{color:#9B84FF}
+
+/* ISSUE ROWS */
+.ig{margin-bottom:1.5rem}
+.igh{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.igic{width:22px;height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+.igic.miss{background:var(--red-bg);color:var(--red)}
+.igic.warn{background:var(--amber-bg);color:var(--amber)}
+.igic.ln{background:var(--purple-bg);color:#9B84FF}
+.igic.ok{background:var(--green-bg);color:var(--green)}
+.igt{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:0.04em;flex:1}
+.igc{font-size:10px;background:rgba(0,48,87,0.6);border:1px solid var(--border);border-radius:10px;padding:1px 8px;color:var(--grey-mid);font-family:'IBM Plex Mono',monospace}
+.ir{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-radius:4px;margin-bottom:5px;border-left:2px solid transparent;font-size:13px;line-height:1.5}
+.ir.miss{background:var(--red-bg);border-color:var(--red)}
+.ir.warn{background:var(--amber-bg);border-color:var(--amber)}
+.ir.ln{background:var(--purple-bg);border-color:#6B48FF}
+.ir.ok{background:var(--green-bg);border-color:var(--green)}
+.iric{font-size:14px;flex-shrink:0;margin-top:1px}
+.irb{flex:1;min-width:0}
+.irs{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--white);font-size:12px;word-break:break-all}
+.ird{color:var(--grey-mid);font-size:12px;margin-top:3px;line-height:1.5}
+.irtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+
+/* TABLES */
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:5px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:'IBM Plex Mono',monospace;min-width:480px}
+thead tr{background:rgba(0,48,87,0.6);border-bottom:1px solid var(--border-strong)}
+thead th{padding:8px 12px;text-align:left;font-size:9px;letter-spacing:0.1em;color:var(--grey-mid);font-weight:600;text-transform:uppercase;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s}
+tbody tr:hover{background:rgba(0,160,160,0.04)}
+tbody tr:last-child{border-bottom:none}
+td{padding:7px 12px;color:var(--white)}
+
+/* WTG GRID */
+.wtgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:1rem}
+.wtgc{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;transition:border-color 0.15s,transform 0.15s}
+.wtgc:hover{border-color:var(--teal-border);transform:translateY(-1px)}
+.wtgch{background:rgba(0,48,87,0.5);padding:8px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.wtgid{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;letter-spacing:0.06em;flex:1}
+.wtghlt{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.wtgcb{padding:10px 12px}
+.wsr{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:11px;font-family:'IBM Plex Mono',monospace;border-bottom:1px solid rgba(0,160,160,0.06)}
+.wsr:last-child{border-bottom:none}
+.wsl{color:var(--grey-mid)}.wsv{font-weight:600}
+.wbw{margin-top:8px}
+.wbl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--grey-mid);letter-spacing:0.08em;margin-bottom:4px;display:flex;justify-content:space-between}
+.wbt{height:4px;background:rgba(0,160,160,0.1);border-radius:2px;overflow:hidden}
+.wbf{height:100%;border-radius:2px;transition:width 0.6s ease}
+
+/* LN GRID */
+.lngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:1rem}
+.lnc{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:10px 12px}
+.lnch{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.lncode{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--teal)}
+.lnname{font-size:11px;color:var(--grey-mid);flex:1}
+.lngrp{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--grey-mid);letter-spacing:0.08em;padding:1px 6px;border:1px solid var(--border);border-radius:2px}
+.lndas{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--grey-dim);line-height:1.7}
+
+/* EXPORT */
+.expbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+
+/* CTA FOOTER */
+.ctaf{margin-top:4rem;position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--teal-border);border-radius:8px;padding:3rem 2rem;text-align:center}
+.ctaf::before{content:'';position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:500px;height:300px;background:radial-gradient(ellipse,rgba(0,160,160,0.1) 0%,transparent 70%);pointer-events:none}
+.ctaf::after{content:'';position:absolute;inset:0;opacity:0.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34z' fill='none' stroke='%2300A0A0' stroke-width='1'/%3E%3C/svg%3E");pointer-events:none}
+.ctabm{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:1.5rem;position:relative;z-index:1}
+.ctabl{height:1px;width:60px;background:linear-gradient(90deg,transparent,var(--teal-border))}
+.ctablr{height:1px;width:60px;background:linear-gradient(90deg,var(--teal-border),transparent)}
+.ctabt{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;color:var(--teal);text-transform:uppercase}
+.ctaf h2{font-family:'Barlow Condensed',sans-serif;font-size:2rem;font-weight:800;margin-bottom:0.75rem;letter-spacing:0.02em;line-height:1.1;text-transform:uppercase;position:relative;z-index:1}
+.ctaf h2 em{font-style:normal;color:var(--teal-light)}
+.ctaf p{color:var(--grey-mid);font-size:14px;max-width:520px;margin:0 auto 2rem;line-height:1.7;position:relative;z-index:1}
+.ctasvcs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:2rem;position:relative;z-index:1}
+.ctasvc{font-size:10px;font-family:'IBM Plex Mono',monospace;padding:4px 12px;border:1px solid var(--border);color:var(--grey-mid);border-radius:2px;letter-spacing:0.06em}
+.ctalinks{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
+.ctalink{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:3px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:all 0.15s;text-decoration:none}
+.ctalink.p{background:var(--teal);color:var(--navy-deep)}.ctalink.p:hover{background:var(--teal-light);box-shadow:0 0 24px rgba(0,160,160,0.4)}
+.ctalink.o{background:transparent;border:1px solid var(--teal-border);color:var(--teal)}.ctalink.o:hover{border-color:var(--teal);background:rgba(0,160,160,0.08)}
+.ctasig{margin-top:2rem;font-size:10px;color:rgba(122,155,181,0.4);font-family:'IBM Plex Mono',monospace;letter-spacing:0.1em;position:relative;z-index:1}
+.addrow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp 0.3s ease forwards}
+.eh{text-align:center;padding:1.5rem;color:var(--grey-mid);font-size:12px;font-family:'IBM Plex Mono',monospace}
+hr.div{border:none;border-top:1px solid var(--border);margin:2rem 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <polygon points="18,2 32,9.5 32,26.5 18,34 4,26.5 4,9.5" fill="none" stroke="rgba(0,160,160,0.2)" stroke-width="1"/>
+      <polygon points="18,6 28,11.5 28,24.5 18,30 8,24.5 8,11.5" fill="rgba(0,160,160,0.07)" stroke="rgba(0,160,160,0.35)" stroke-width="1"/>
+      <polygon points="18,10 24,13.5 24,20.5 18,24 12,20.5 12,13.5" fill="rgba(0,160,160,0.14)" stroke="#00A0A0" stroke-width="1"/>
+      <circle cx="18" cy="18" r="3.5" fill="#00A0A0"/><circle cx="18" cy="18" r="1.5" fill="#001828"/>
+    </svg>
+    <div class="logo-wordmark">
+      <div class="logo-main">SCADA <span>FORTIS</span></div>
+      <div class="logo-sub">Engineering Solutions</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="hpill">FORTIS CONNECT</div>
+    <div class="hpill v">v2.0</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow">Signal Intelligence Platform &mdash; Free Tool</div>
+  <h1>Interface Signal<br><span class="accent">Conflict Mapper</span></h1>
+  <p class="hero-sub">Paste signal lists from two SCADA interfaces. Detect missing signals, type mismatches, direction conflicts, and IEC 61850 logical node violations &mdash; instantly, in your browser.</p>
+  <div class="hero-caps">
+    <div class="hero-cap"><div class="cap-dot" style="background:var(--teal)"></div>Conflict detection</div>
+    <div class="hero-cap"><div class="cap-dot" style="background:#9B84FF"></div>IEC 61850 LN validation</div>
+    <div class="hero-cap"><div class="cap-dot" style="background:var(--amber)"></div>Per-WTG aggregation</div>
+    <div class="hero-cap"><div class="cap-dot" style="background:var(--green)"></div>CSV / JSON export</div>
+    <div class="hero-cap"><div class="cap-dot" style="background:var(--grey-mid)"></div>No upload &middot; 100% browser</div>
+  </div>
+</section>
+
+<main>
+<div class="fmtbox">
+  <div><div class="fct">Signal format (one per line)</div><div class="fcb">=WTG01YBR01.MMXU.W, Analog, OUT<br>=WTG01YBR01.GGIO.Ind1.stVal, Boolean, IN<br>ActivePower_MW, Analog, OUT</div></div>
+  <div><div class="fct">IEC 61850 detection</div><div class="fcb">Include LN class in name<br>(MMXU, GGIO, XCBR, WTUR&hellip;)<br>Tool validates DA compatibility</div></div>
+  <div><div class="fct">What gets detected</div><div class="fcb">&#x2717; Missing in one interface<br>&#x26A0; Type / direction conflicts<br>&#x2691; IEC 61850 LN violations<br>&#x2713; Matched &amp; valid signals</div></div>
+</div>
+
+<div class="step-hdr"><div class="step-n">1</div><div class="step-lbl">Define interfaces</div><div class="step-div"></div></div>
+<div class="igrid" style="margin-bottom:1.5rem">
+  <div class="panel"><div class="panel-hdr"><div class="pi pi-a"></div><div class="ptitle">Interface A</div><div class="phint">Source</div></div>
+    <div class="pbody"><div class="frow"><div><div class="flbl">Interface name</div><input type="text" id="nameA" value="OSS SCADA"></div><div><div class="flbl">System / vendor</div><input type="text" id="vendorA" placeholder="e.g. GE ALSPA"></div></div></div></div>
+  <div class="panel"><div class="panel-hdr"><div class="pi pi-b"></div><div class="ptitle">Interface B</div><div class="phint">Target</div></div>
+    <div class="pbody"><div class="frow"><div><div class="flbl">Interface name</div><input type="text" id="nameB" value="WTG Controller"></div><div><div class="flbl">System / vendor</div><input type="text" id="vendorB" placeholder="e.g. Vestas MK4"></div></div></div></div>
+</div>
+
+<div class="step-hdr"><div class="step-n">2</div><div class="step-lbl">Enter signals</div><div class="step-div"></div></div>
+<div class="panel" style="margin-bottom:1.5rem">
+  <div class="pbody" style="padding-top:1rem">
+    <div class="tabs">
+      <button class="tbtn active" onclick="siTab('paste',this)">Paste / bulk import</button>
+      <button class="tbtn" onclick="siTab('row',this)">Row editor</button>
+      <button class="tbtn" onclick="siTab('demo',this)">Load demo dataset</button>
+    </div>
+    <div class="tpane active" id="it-paste">
+      <div class="igrid" style="margin-bottom:0">
+        <div><div class="flbl" id="lbPA" style="margin-bottom:6px">Interface A &mdash; signals</div><textarea id="pasteA" placeholder="=WTG01YBR01.MMXU.W, Analog, OUT&#10;=WTG01YBR01.GGIO.Ind1.stVal, Boolean, OUT"></textarea></div>
+        <div><div class="flbl" id="lbPB" style="margin-bottom:6px">Interface B &mdash; signals</div><textarea id="pasteB" placeholder="=WTG01YBR01.MMXU.W, Analog, IN&#10;=WTG01YBR01.GGIO.Ind1.stVal, Boolean, IN"></textarea></div>
+      </div>
+    </div>
+    <div class="tpane" id="it-row">
+      <div class="igrid" style="margin-bottom:0.5rem">
+        <div>
+          <div class="flbl" id="lbRA" style="margin-bottom:8px">Interface A &mdash; signals</div>
+          <div id="rowsA"></div>
+          <div class="addrow"><div><div class="flbl">Signal name</div><input type="text" id="anA" placeholder="=WTG01.MMXU.W"></div><div><div class="flbl">Type</div><select id="atA"><option value="Analog" selected>Analog</option><option value="Boolean">Boolean</option><option value="String">String</option></select></div><div><div class="flbl">Direction</div><select id="adA"><option value="OUT" selected>OUT</option><option value="IN">IN</option><option value="BI">BI</option></select></div><div style="display:flex;align-items:flex-end"><button class="bism" onclick="addSig('A')">+</button></div></div>
+        </div>
+        <div>
+          <div class="flbl" id="lbRB" style="margin-bottom:8px">Interface B &mdash; signals</div>
+          <div id="rowsB"></div>
+          <div class="addrow"><div><div class="flbl">Signal name</div><input type="text" id="anB" placeholder="=WTG01.MMXU.W"></div><div><div class="flbl">Type</div><select id="atB"><option value="Analog" selected>Analog</option><option value="Boolean">Boolean</option><option value="String">String</option></select></div><div><div class="flbl">Direction</div><select id="adB"><option value="IN" selected>IN</option><option value="OUT">OUT</option><option value="BI">BI</option></select></div><div style="display:flex;align-items:flex-end"><button class="bism" onclick="addSig('B')">+</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tpane" id="it-demo">
+      <p style="color:var(--grey-mid);font-size:13px;margin-bottom:1rem;line-height:1.6">Load a realistic OSS &harr; WTG Controller dataset &mdash; 24 signals across 3 turbines with deliberate IEC 61850 violations, type mismatches, and missing signals.</p>
+      <button class="btn btn-p" onclick="loadDemo()">Load demo dataset</button>
+    </div>
+  </div>
+</div>
+
+<div class="cta-bar">
+  <button class="btn-analyze" onclick="analyze()">&blacktriangleright;&nbsp;&nbsp;Analyze interface</button>
+  <button class="btn btn-g" onclick="clearAll()">Clear all</button>
+</div>
+
+<div id="results">
+  <hr class="div">
+  <div class="res-hdr"><div><div class="res-title" id="resT">Signal mapping report</div><div class="res-meta" id="resM"></div></div></div>
+  <div class="sgrid" id="sg"></div>
+  <div class="rtabs">
+    <button class="rtab active" onclick="srTab('issues',this)">Issues <span class="rct" id="rc0">0</span></button>
+    <button class="rtab" onclick="srTab('wtg',this)">Per-WTG <span class="rct" id="rc1">0</span></button>
+    <button class="rtab" onclick="srTab('iec',this)">IEC 61850 <span class="rct" id="rc2">0</span></button>
+    <button class="rtab" onclick="srTab('matched',this)">Matched <span class="rct" id="rc3">0</span></button>
+  </div>
+  <div class="rpane active" id="rp-issues"><div id="il"></div></div>
+  <div class="rpane" id="rp-wtg"><div id="wv"></div></div>
+  <div class="rpane" id="rp-iec"><div id="iv"></div></div>
+  <div class="rpane" id="rp-matched"><div id="mv"></div></div>
+  <div class="expbar">
+    <button class="btn btn-g" onclick="expCSV()">Export CSV</button>
+    <button class="btn btn-g" onclick="expJSON()">Export JSON</button>
+    <button class="btn btn-g" onclick="copyTxt()">Copy report</button>
+  </div>
+</div>
+
+<div class="ctaf">
+  <div class="ctabm"><div class="ctabl"></div><div class="ctabt">Scada Fortis Engineering Solutions</div><div class="ctablr"></div></div>
+  <h2>Got a real <em>SCADA interface<br>conflict</em> to solve?</h2>
+  <p>This tool catches the common issues &mdash; but production projects need FAT/SAT witness testing, IEC 61850 SCL file review, vendor-neutral signal register governance, and IEC 62443 / NIS2 OT cybersecurity validation. That is what Scada Fortis delivers as Owner&rsquo;s Engineer on offshore wind HVDC and AC projects.</p>
+  <div class="ctasvcs">
+    <div class="ctasvc">SCADA Owner&rsquo;s Engineer</div><div class="ctasvc">IEC 61850 / IEC 62443</div><div class="ctasvc">Signal register governance</div><div class="ctasvc">FAT / SAT commissioning</div><div class="ctasvc">HVDC SCADA integration</div><div class="ctasvc">OT cybersecurity</div>
+  </div>
+  <div class="ctalinks">
+    <a class="ctalink p" href="https://www.linkedin.com/in/abdelmounaim-errouchi-b4485a20/" target="_blank">Connect on LinkedIn</a>
+    <a class="ctalink o" href="mailto:abdel@scadafortis.com">Discuss your project</a>
+  </div>
+  <div class="ctasig">FORTIS CONNECT SIGNAL MAPPER &mdash; SCADA FORTIS ENGINEERING SOLUTIONS &mdash; OWNER&rsquo;S ENGINEER FOR OFFSHORE WIND</div>
+</div>
+</main>
+
+<script>
+const LN={
+  MMXU:{n:'Measurement unit',g:'Measurement',das:['W','VAr','VA','Hz','A','V','PF','PPV','PhV'],t:{W:'Analog',VAr:'Analog',VA:'Analog',Hz:'Analog',A:'Analog',V:'Analog',PF:'Analog',PPV:'Analog',PhV:'Analog'}},
+  MMTR:{n:'Metering',g:'Measurement',das:['TotWh','TotVArh','TotVAh'],t:{TotWh:'Analog',TotVArh:'Analog',TotVAh:'Analog'}},
+  GGIO:{n:'Generic I/O',g:'Generic',das:['Ind1','Ind2','Ind3','Ind4','SPCSO1','SPCSO2','SPCSO3','AnIn1','AnIn2'],t:{Ind1:'Boolean',Ind2:'Boolean',Ind3:'Boolean',Ind4:'Boolean',SPCSO1:'Boolean',SPCSO2:'Boolean',SPCSO3:'Boolean',AnIn1:'Analog',AnIn2:'Analog'}},
+  XCBR:{n:'Circuit breaker',g:'Switchgear',das:['Pos','BlkOpn','BlkCls','OpCnt'],t:{Pos:'Boolean',BlkOpn:'Boolean',BlkCls:'Boolean',OpCnt:'Analog'}},
+  CSWI:{n:'Switch controller',g:'Switchgear',das:['Pos','NamPlt'],t:{Pos:'Boolean',NamPlt:'String'}},
+  PDIS:{n:'Distance protection',g:'Protection',das:['Op','Str','BlkZn','Z1P'],t:{Op:'Boolean',Str:'Boolean',BlkZn:'Boolean',Z1P:'Analog'}},
+  PTOC:{n:'Time overcurrent',g:'Protection',das:['Op','Str','Blk'],t:{Op:'Boolean',Str:'Boolean',Blk:'Boolean'}},
+  PTOV:{n:'Overvoltage protection',g:'Protection',das:['Op','Str','Blk'],t:{Op:'Boolean',Str:'Boolean',Blk:'Boolean'}},
+  DRCC:{n:'Reactive power ctrl',g:'Control',das:['ReacSpVal','OutSpVal','EnaOp'],t:{ReacSpVal:'Analog',OutSpVal:'Analog',EnaOp:'Boolean'}},
+  DGEN:{n:'Generator/turbine ctrl',g:'Control',das:['WSpd','WDir','TotWh','SetGenW'],t:{WSpd:'Analog',WDir:'Analog',TotWh:'Analog',SetGenW:'Analog'}},
+  WTUR:{n:'Wind turbine general',g:'Wind',das:['TotW','TotWh','WSpd','WDir','TurSt'],t:{TotW:'Analog',TotWh:'Analog',WSpd:'Analog',WDir:'Analog',TurSt:'Boolean'}},
+  WNAC:{n:'Nacelle information',g:'Wind',das:['NacPos','ExtTmp','NacTmp'],t:{NacPos:'Analog',ExtTmp:'Analog',NacTmp:'Analog'}},
+  WALM:{n:'Wind turbine alarm',g:'Wind',das:['Alm1','Alm2','Alm3','Alm4'],t:{Alm1:'Boolean',Alm2:'Boolean',Alm3:'Boolean',Alm4:'Boolean'}},
+  LPHD:{n:'Physical device',g:'Logical device',das:['PhyHealth','Proxy'],t:{PhyHealth:'Boolean',Proxy:'Boolean'}},
+};
+
+const DA=`=WTG01YBR01.MMXU.W, Analog, OUT
+=WTG01YBR01.MMXU.VAr, Analog, OUT
+=WTG01YBR01.MMXU.Hz, Analog, OUT
+=WTG01YBR01.GGIO.Ind1.stVal, Boolean, OUT
+=WTG01YBR01.GGIO.SPCSO1.stVal, Boolean, IN
+=WTG01YBR01.XCBR.Pos.stVal, Boolean, OUT
+=WTG01YBR01.WTUR.TurSt, Boolean, OUT
+=WTG01YBR01.WNAC.NacPos, String, OUT
+=WTG02YBR01.MMXU.W, Analog, OUT
+=WTG02YBR01.MMXU.VAr, Analog, OUT
+=WTG02YBR01.GGIO.Ind1.stVal, Boolean, OUT
+=WTG02YBR01.XCBR.Pos.stVal, Boolean, OUT
+=WTG02YBR01.DRCC.EnaOp, Boolean, IN
+=WTG02YBR01.PTOC.Op, Boolean, OUT
+=WTG03YBR01.MMXU.W, Analog, OUT
+=WTG03YBR01.MMXU.Hz, Analog, OUT
+=WTG03YBR01.GGIO.Ind2.stVal, Boolean, OUT
+=WTG03YBR01.XCBR.Pos.stVal, Boolean, OUT
+=WTG03YBR01.WALM.Alm1, Boolean, OUT
+=WTG03YBR01.DGEN.WSpd, Analog, OUT`;
+
+const DB=`=WTG01YBR01.MMXU.W, Analog, IN
+=WTG01YBR01.MMXU.VAr, Analog, IN
+=WTG01YBR01.MMXU.Hz, Analog, IN
+=WTG01YBR01.GGIO.Ind1.stVal, Boolean, IN
+=WTG01YBR01.GGIO.SPCSO1.stVal, Boolean, OUT
+=WTG01YBR01.XCBR.Pos.stVal, Boolean, IN
+=WTG01YBR01.WTUR.TurSt, Analog, IN
+=WTG01YBR01.WNAC.NacPos, Analog, IN
+=WTG02YBR01.MMXU.W, Analog, IN
+=WTG02YBR01.MMXU.VAr, String, IN
+=WTG02YBR01.GGIO.Ind1.stVal, Boolean, IN
+=WTG02YBR01.XCBR.Pos.stVal, Boolean, IN
+=WTG02YBR01.DRCC.EnaOp, Boolean, OUT
+=WTG03YBR01.MMXU.W, Analog, IN
+=WTG03YBR01.MMXU.Hz, Analog, IN
+=WTG03YBR01.GGIO.Ind2.stVal, Boolean, IN
+=WTG03YBR01.XCBR.Pos.stVal, Boolean, IN
+=WTG03YBR01.WALM.Alm1, Boolean, IN
+=WTG03YBR01.DGEN.WSpd, Analog, IN
+=WTG03YBR01.MMTR.TotWh, Analog, IN`;
+
+let sigA=[],sigB=[],imode='paste';
+
+function syncL(){
+  const na=document.getElementById('nameA').value||'Interface A';
+  const nb=document.getElementById('nameB').value||'Interface B';
+  ['lbPA','lbRA'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=na+' \u2014 signals';});
+  ['lbPB','lbRB'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=nb+' \u2014 signals';});
+}
+document.getElementById('nameA').addEventListener('input',syncL);
+document.getElementById('nameB').addEventListener('input',syncL);
+
+function siTab(n,btn){
+  imode=n;
+  document.querySelectorAll('.tabs .tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('[id^="it-"]').forEach(p=>p.classList.remove('active'));
+  document.getElementById('it-'+n).classList.add('active');
+}
+function srTab(n,btn){
+  document.querySelectorAll('.rtabs .rtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.rpane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('rp-'+n).classList.add('active');
+}
+
+function renderRows(s){
+  const el=document.getElementById('rows'+s);
+  const arr=s==='A'?sigA:sigB;
+  if(!arr.length){el.innerHTML='<div class="eh" style="padding:0.75rem 0;text-align:left">No signals added yet.</div>';return;}
+  el.innerHTML=arr.map((x,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)"><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.name}</span><span class="tag tag-${x.type.toLowerCase().slice(0,3)}">${x.type}</span><span class="tag tag-${x.dir.toLowerCase()}">${x.dir}</span><button class="dbtn" onclick="delSig('${s}',${i})">&#x2715;</button></div>`).join('');
+}
+function addSig(s){
+  const n=document.getElementById('an'+s).value.trim();if(!n)return;
+  const t=document.getElementById('at'+s).value,d=document.getElementById('ad'+s).value;
+  (s==='A'?sigA:sigB).push({name:n,type:t,dir:d});
+  document.getElementById('an'+s).value='';renderRows(s);
+}
+function delSig(s,i){(s==='A'?sigA:sigB).splice(i,1);renderRows(s);}
+document.getElementById('anA').addEventListener('keydown',e=>{if(e.key==='Enter')addSig('A');});
+document.getElementById('anB').addEventListener('keydown',e=>{if(e.key==='Enter')addSig('B');});
+
+function pp(txt){
+  return txt.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')&&!l.startsWith('//'))
+    .map(l=>{
+      const p=l.split(',').map(x=>x.trim());
+      const name=p[0]||l;
+      const type=(p[1]||'').toLowerCase().startsWith('an')?'Analog':(p[1]||'').toLowerCase().startsWith('str')?'String':'Boolean';
+      const dir=(p[2]||'').toUpperCase()==='IN'?'IN':(p[2]||'').toUpperCase()==='BI'?'BI':'OUT';
+      return{name,type,dir};
+    });
+}
+
+function loadDemo(){
+  document.getElementById('pasteA').value=DA;document.getElementById('pasteB').value=DB;
+  document.getElementById('nameA').value='OSS SCADA';document.getElementById('nameB').value='WTG Controller';
+  document.getElementById('vendorA').value='GE ALSPA';document.getElementById('vendorB').value='Vestas MK4';
+  syncL();
+  document.querySelectorAll('.tabs .tbtn')[0].click();
+}
+function clearAll(){
+  document.getElementById('pasteA').value='';document.getElementById('pasteB').value='';
+  sigA=[];sigB=[];renderRows('A');renderRows('B');
+  document.getElementById('results').style.display='none';
+}
+
+function getLN(name){const m=name.match(/\.([A-Z]{3,6})\./);if(!m)return null;return LN[m[1]]?m[1]:null;}
+function getDA(name){const p=name.split('.');return p.length>=3?p[p.length-2].replace(/\.stVal$/i,''):null;}
+function getWTG(name){const m=name.match(/=(WTG\d+)/i)||name.match(/^(WTG\d+)/i);return m?m[1].toUpperCase():'UNKNOWN';}
+
+function valIEC(sig){
+  const lnk=getLN(sig.name);if(!lnk)return{ln:null,issues:[]};
+  const lndef=LN[lnk],da=getDA(sig.name);
+  const dac=da?da.replace(/\.\w+$/,''):null;
+  const issues=[];
+  if(dac&&lndef.das&&!lndef.das.includes(dac))
+    issues.push({code:'LN-DA-UNKNOWN',desc:`DA '${dac}' is not a standard data attribute for ${lnk} (${lndef.n}). Known DAs: ${lndef.das.join(', ')}.`});
+  if(dac&&lndef.t&&lndef.t[dac]&&lndef.t[dac]!==sig.type)
+    issues.push({code:'LN-TYPE-MISMATCH',desc:`${lnk}.${dac} expects type '${lndef.t[dac]}' per IEC 61850-7-4, but signal declares '${sig.type}'.`});
+  return{ln:lnk,lnN:lndef.n,lnG:lndef.g,issues};
+}
+
+function analyze(){
+  let lA,lB;
+  if(imode==='row'){lA=[...sigA];lB=[...sigB];}
+  else{lA=pp(document.getElementById('pasteA').value);lB=pp(document.getElementById('pasteB').value);}
+  if(!lA.length&&!lB.length){alert('Please enter signals before analyzing.');return;}
+  const nA=document.getElementById('nameA').value||'Interface A';
+  const nB=document.getElementById('nameB').value||'Interface B';
+  const mA=new Map(lA.map(s=>[s.name.toLowerCase(),s]));
+  const mB=new Map(lB.map(s=>[s.name.toLowerCase(),s]));
+  const ak=new Set([...mA.keys(),...mB.keys()]);
+  const miB=[],miA=[],tm=[],dc=[],ok=[];
+  ak.forEach(k=>{
+    const a=mA.get(k),b=mB.get(k);
+    if(!b){miB.push(a);return;}if(!a){miA.push(b);return;}
+    const iss=[];
+    if(a.type!==b.type)iss.push({kind:'type',a:a.type,b:b.type});
+    const dok=(a.dir==='OUT'&&b.dir==='IN')||(a.dir==='IN'&&b.dir==='OUT')||(a.dir==='BI'||b.dir==='BI');
+    if(!dok&&a.dir===b.dir)iss.push({kind:'dir',a:a.dir,b:b.dir});
+    if(iss.length>0){if(iss.find(i=>i.kind==='type'))tm.push({signal:a.name,a,b,iss});else dc.push({signal:a.name,a,b,iss});}
+    else ok.push({signal:a.name,a,b});
+  });
+  const iec=[];
+  [...lA,...lB.filter(s=>!mA.has(s.name.toLowerCase()))].forEach(sig=>{
+    const v=valIEC(sig);
+    if(v.ln&&v.issues.length>0)v.issues.forEach(i=>iec.push({signal:sig.name,ln:v.ln,lnN:v.lnN,lnG:v.lnG,issue:i,sig}));
+  });
+  render({nA,nB,miB,miA,tm,dc,ok,iec,lA,lB});
+}
+
+function IR(cls,ico,sig,desc){return`<div class="ir ${cls}"><div class="iric">${ico}</div><div class="irb"><div class="irs">${sig}</div><div class="ird">${desc}</div></div></div>`;}
+
+function render({nA,nB,miB,miA,tm,dc,ok,iec,lA,lB}){
+  const el=document.getElementById('results');
+  el.style.display='block';el.classList.add('fade-up');
+  const tot=ok.length+miA.length+miB.length+tm.length+dc.length;
+  const tiss=miA.length+miB.length+tm.length+dc.length;
+  document.getElementById('resT').textContent=`${nA} \u2194 ${nB}`;
+  document.getElementById('resM').textContent=`${tot} unique signals \u00b7 ${tiss} conflict${tiss!==1?'s':''} \u00b7 ${iec.length} IEC 61850 violation${iec.length!==1?'s':''}`;
+  document.getElementById('rc0').textContent=tiss;
+  const wtgs=[...new Set([...lA,...lB].map(s=>getWTG(s.name)).filter(w=>w!=='UNKNOWN'))];
+  document.getElementById('rc1').textContent=wtgs.length||'0';
+  document.getElementById('rc2').textContent=iec.length;
+  document.getElementById('rc3').textContent=ok.length;
+  const rdy=Math.round(ok.length/Math.max(tot,1)*100);
+  document.getElementById('sg').innerHTML=`
+    <div class="sc"><div class="scn nt">${tot}</div><div class="scl">Total signals</div></div>
+    <div class="sc"><div class="scn nok">${ok.length}</div><div class="scl">Matched OK</div></div>
+    <div class="sc"><div class="scn nm">${miA.length+miB.length}</div><div class="scl">Missing</div></div>
+    <div class="sc"><div class="scn nw">${tm.length+dc.length}</div><div class="scl">Conflicts</div></div>
+    <div class="sc"><div class="scn nln">${iec.length}</div><div class="scl">IEC 61850</div></div>
+    <div class="sc"><div class="scn nt" style="font-size:1.4rem">${rdy}%</div><div class="scl">Readiness</div></div>`;
+
+  // ISSUES
+  let h='';
+  if(!tiss){h='<div class="eh" style="padding:2rem">No interface conflicts detected. All signals matched.</div>';}
+  else{
+    if(miB.length+miA.length>0){
+      h+=`<div class="ig"><div class="igh"><div class="igic miss">\u2717</div><div class="igt">Missing signals</div><div class="igc">${miB.length+miA.length}</div></div>`;
+      miB.forEach(s=>h+=IR('miss','\u26D4',s.name,`Present in <strong>${nA}</strong> (${s.type}, ${s.dir}) \u2014 not found in <strong>${nB}</strong>. Signal lost at interface boundary.`));
+      miA.forEach(s=>h+=IR('miss','\u26D4',s.name,`Present in <strong>${nB}</strong> (${s.type}, ${s.dir}) \u2014 not found in <strong>${nA}</strong>. Receiver expects data never sent.`));
+      h+=`</div>`;
+    }
+    if(tm.length>0){
+      h+=`<div class="ig"><div class="igh"><div class="igic warn">\u26A0</div><div class="igt">Type mismatches</div><div class="igc">${tm.length}</div></div>`;
+      tm.forEach(r=>{const t=r.iss.find(i=>i.kind==='type');h+=IR('warn','\u26A0\uFE0F',r.signal,`${nA} declares <strong>${t.a}</strong> \u2014 ${nB} expects <strong>${t.b}</strong>. Risk of silent data corruption.`);});
+      h+=`</div>`;
+    }
+    if(dc.length>0){
+      h+=`<div class="ig"><div class="igh"><div class="igic warn">\u2194</div><div class="igt">Direction conflicts</div><div class="igc">${dc.length}</div></div>`;
+      dc.forEach(r=>{const d=r.iss.find(i=>i.kind==='dir');h+=IR('warn','\ud83d\udd04',r.signal,`Both sides declare <strong>${d.a}</strong>. Either both publish with no consumer, or both consume with no producer.`);});
+      h+=`</div>`;
+    }
+  }
+  document.getElementById('il').innerHTML=h;
+
+  // WTG
+  const wm={};
+  [...lA,...lB].forEach(s=>{const w=getWTG(s.name);if(!wm[w])wm[w]={t:0,ok:0,miss:0,conf:0,iec:0};wm[w].t++;});
+  ok.forEach(r=>{const w=getWTG(r.signal);if(wm[w])wm[w].ok++;});
+  [...miA,...miB].forEach(s=>{const w=getWTG(s.name);if(wm[w])wm[w].miss++;});
+  [...tm,...dc].forEach(r=>{const w=getWTG(r.signal);if(wm[w])wm[w].conf++;});
+  iec.forEach(i=>{const w=getWTG(i.signal);if(wm[w])wm[w].iec++;});
+  const ws=Object.keys(wm).filter(w=>w!=='UNKNOWN').sort();
+  if(!ws.length){
+    document.getElementById('wv').innerHTML='<div class="eh">No WTG identifiers detected. Use RDS-PP naming (=WTG01\u2026) to enable per-WTG aggregation.</div>';
+  }else{
+    let wh='<div class="wtgg">';
+    ws.forEach(w=>{
+      const d=wm[w];
+      const pct=Math.min(Math.round(d.ok/Math.max(d.t/2,1)*100),100);
+      const hl=d.miss>0||d.conf>0?'var(--red)':d.iec>0?'var(--amber)':'var(--green)';
+      const bc=pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+      wh+=`<div class="wtgc"><div class="wtgch"><div class="wtgid">${w}</div><div class="wtghlt" style="background:${hl};box-shadow:0 0 6px ${hl}"></div></div>
+        <div class="wtgcb">
+          <div class="wsr"><span class="wsl">Total signals</span><span class="wsv nt">${d.t}</span></div>
+          <div class="wsr"><span class="wsl">Matched</span><span class="wsv nok">${d.ok}</span></div>
+          <div class="wsr"><span class="wsl">Missing</span><span class="wsv ${d.miss>0?'nm':'nok'}">${d.miss}</span></div>
+          <div class="wsr"><span class="wsl">Conflicts</span><span class="wsv ${d.conf>0?'nw':'nok'}">${d.conf}</span></div>
+          <div class="wsr"><span class="wsl">IEC 61850</span><span class="wsv ${d.iec>0?'nln':'nok'}">${d.iec}</span></div>
+          <div class="wbw"><div class="wbl"><span>Interface readiness</span><span>${pct}%</span></div><div class="wbt"><div class="wbf" style="width:${pct}%;background:${bc}"></div></div></div>
+        </div></div>`;
+    });
+    wh+='</div>';
+    if(wm['UNKNOWN'])wh+=`<p style="font-size:11px;color:var(--grey-mid);font-family:'IBM Plex Mono',monospace;margin-top:8px">${wm['UNKNOWN'].t} signal(s) without WTG identifier not shown.</p>`;
+    document.getElementById('wv').innerHTML=wh;
+  }
+
+  // IEC 61850
+  let ih='';
+  if(!iec.length){
+    ih='<div class="eh" style="padding:2rem">No IEC 61850 violations detected.<br>Tip: include LN class in signal name (e.g. MMXU, GGIO, XCBR) to enable validation.</div>';
+  }else{
+    ih+=`<div class="ig"><div class="igh"><div class="igic ln">\u2691</div><div class="igt">IEC 61850 logical node violations</div><div class="igc">${iec.length}</div></div>`;
+    iec.forEach(i=>{
+      ih+=`<div class="ir ln"><div class="iric">\u2691</div><div class="irb"><div class="irs">${i.signal}</div><div class="irtags"><span class="tag tag-ln">${i.ln}</span><span class="tag" style="background:rgba(107,72,255,0.1);color:var(--grey-mid);font-size:10px">${i.lnG}</span><span class="tag tag-err">${i.issue.code}</span></div><div class="ird" style="margin-top:6px">${i.issue.desc}</div></div></div>`;
+    });
+    ih+=`</div>`;
+    const ul=[...new Set(iec.map(i=>i.ln))];
+    ih+=`<div style="margin-top:1.5rem"><div class="flbl" style="margin-bottom:10px">IEC 61850-7-4 reference \u2014 logical nodes in this dataset</div><div class="lngrid">`;
+    ul.forEach(ln=>{const d=LN[ln];ih+=`<div class="lnc"><div class="lnch"><span class="lncode">${ln}</span><span class="lnname">${d.n}</span><span class="lngrp">${d.g}</span></div><div class="lndas">DAs: ${d.das.join(' \u00b7 ')}</div></div>`;});
+    ih+=`</div></div>`;
+  }
+  document.getElementById('iv').innerHTML=ih;
+
+  // MATCHED
+  let mh='';
+  if(!ok.length){mh='<div class="eh">No fully matched signals.</div>';}
+  else{
+    mh=`<div class="tw"><table><thead><tr><th>Signal name</th><th>LN class</th><th>${nA} type</th><th>${nA} dir</th><th>${nB} type</th><th>${nB} dir</th><th>Status</th></tr></thead><tbody>`;
+    ok.forEach(r=>{
+      const ln=getLN(r.signal);
+      mh+=`<tr><td style="font-family:'IBM Plex Mono',monospace;font-size:11px">${r.signal}</td><td>${ln?`<span class="tag tag-ln">${ln}</span>`:'<span style="color:var(--grey-dim)">\u2014</span>'}</td><td><span class="tag tag-${r.a.type.toLowerCase().slice(0,3)}">${r.a.type}</span></td><td><span class="tag tag-${r.a.dir.toLowerCase()}">${r.a.dir}</span></td><td><span class="tag tag-${r.b.type.toLowerCase().slice(0,3)}">${r.b.type}</span></td><td><span class="tag tag-${r.b.dir.toLowerCase()}">${r.b.dir}</span></td><td><span class="tag tag-ok">\u2713 OK</span></td></tr>`;
+    });
+    mh+=`</tbody></table></div>`;
+  }
+  document.getElementById('mv').innerHTML=mh;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  window._R={nA,nB,miB,miA,tm,dc,ok,iec,lA,lB};
+}
+
+function expCSV(){
+  if(!window._R)return;
+  const{nA,nB,miB,miA,tm,dc,ok,iec}=window._R;
+  let c='Signal,Category,Issue,Detail_A,Detail_B,IEC_LN,IEC_Code,IEC_Desc\n';
+  miB.forEach(s=>c+=`"${s.name}","Missing","Missing in ${nB}","${s.type} ${s.dir}","","","",""\n`);
+  miA.forEach(s=>c+=`"${s.name}","Missing","Missing in ${nA}","","${s.type} ${s.dir}","","",""\n`);
+  tm.forEach(r=>{const t=r.iss.find(i=>i.kind==='type');c+=`"${r.signal}","Conflict","Type mismatch","${t.a}","${t.b}","","",""\n`;});
+  dc.forEach(r=>{const d=r.iss.find(i=>i.kind==='dir');c+=`"${r.signal}","Conflict","Dir conflict","${d.a}","${d.b}","","",""\n`;});
+  iec.forEach(i=>c+=`"${i.signal}","IEC61850","${i.issue.code}","","","${i.ln}","${i.issue.code}","${i.issue.desc.replace(/"/g,"'")}"\n`);
+  ok.forEach(r=>c+=`"${r.signal}","OK","Matched","${r.a.type} ${r.a.dir}","${r.b.type} ${r.b.dir}","","",""\n`);
+  dl(c,'text/csv',`fortis-signal-report.csv`);
+}
+function expJSON(){if(!window._R)return;dl(JSON.stringify(window._R,null,2),'application/json','fortis-signal-report.json');}
+function dl(c,t,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();}
+function copyTxt(){
+  if(!window._R)return;
+  const{nA,nB,miB,miA,tm,dc,ok,iec}=window._R;
+  let t=`SCADA FORTIS \u2014 Signal Conflict Report\n${nA} \u2194 ${nB}\n${'='.repeat(50)}\n\n`;
+  t+=`SUMMARY\n  Missing: ${miA.length+miB.length}  |  Conflicts: ${tm.length+dc.length}  |  IEC 61850: ${iec.length}  |  OK: ${ok.length}\n\n`;
+  if(miB.length){t+=`MISSING IN ${nB.toUpperCase()}\n`;miB.forEach(s=>t+=`  \u2717 ${s.name}\n`);t+='\n';}
+  if(miA.length){t+=`MISSING IN ${nA.toUpperCase()}\n`;miA.forEach(s=>t+=`  \u2717 ${s.name}\n`);t+='\n';}
+  if(tm.length){t+=`TYPE MISMATCHES\n`;tm.forEach(r=>{const x=r.iss.find(i=>i.kind==='type');t+=`  \u26A0 ${r.signal}: ${x.a} \u2192 ${x.b}\n`;});t+='\n';}
+  if(iec.length){t+=`IEC 61850 VIOLATIONS\n`;iec.forEach(i=>t+=`  \u2691 ${i.signal} [${i.ln}] ${i.issue.code}\n`);t+='\n';}
+  t+=`\nGenerated by FORTIS CONNECT Signal Mapper\nScada Fortis Engineering Solutions\nhttps://linkedin.com/in/abdelmounaim-errouchi-b4485a20\n`;
+  navigator.clipboard.writeText(t).then(()=>alert('Report copied to clipboard'));
+}
+</script>
+</body>
+</html>
